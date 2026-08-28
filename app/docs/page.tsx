@@ -3,7 +3,7 @@ import Link from "next/link";
 const sections = [
   {
     title: "Install",
-    body: "Install DataJam in your backend or full-stack Node.js project. The server entrypoint uses SQLite, Stripe, filesystem access, and a local dashboard server.",
+    body: "Install DataJam in your backend or full-stack Node.js project. The server entrypoint uses Stripe, filesystem access, and either SQLite (local) or DataJam Cloud (hosted).",
     code: "npm install datajam",
   },
   {
@@ -19,8 +19,54 @@ await datajam.init();
 await datajam.sync({ full: true });`,
   },
   {
+    title: "Cloud mode",
+    body: "Pass a DataJam API key to send sync data and tracked events to this app's Postgres database. The hosted portal replaces the local dashboard.",
+    code: `const datajam = new DataJam({
+  stripeSecretKey: process.env.STRIPE_SECRET_KEY,
+  apiKey: process.env.DATAJAM_API_KEY,
+  cloudUrl: process.env.DATAJAM_CLOUD_URL ?? "http://localhost:3000"
+});
+
+await datajam.sync({ full: true });
+const { url } = await datajam.dashboard();
+// url -> http://localhost:3000/portal`,
+  },
+  {
+    title: "Next.js setup",
+    body: "Run DataJam Cloud on port 3000 and your Next.js app on another port. Proxy events through API routes so the API key stays on the server.",
+    code: `// app/api/datajam/events/route.ts
+import { datajam } from "@/lib/datajam";
+
+export async function POST(request: Request) {
+  const body = await request.json();
+  const events = Array.isArray(body.events) ? body.events : [body];
+  await datajam.track(events);
+  return Response.json({ ok: true }, { status: 202 });
+}
+
+// components/DataJamTracker.tsx
+"use client";
+import { initDataJam } from "datajam/browser";
+
+initDataJam({
+  endpoint: "/api/datajam/events",
+  identifyEndpoint: "/api/datajam/identify"
+});`,
+  },
+  {
+    title: "Identify users",
+    body: "Call identify() after login to merge anonymous visitors into known customers in the portal.",
+    code: `import { identify } from "datajam/browser";
+
+identify(user.id, {
+  email: user.email,
+  name: user.name,
+  plan: "pro"
+});`,
+  },
+  {
     title: "Event ingestion",
-    body: "Mount the middleware in your backend so the browser tracker can send page views, custom events, and marked clicks.",
+    body: "Mount the middleware in Express-style backends, or use Next.js API routes that call datajam.track().",
     code: `app.use("/datajam", datajam.middleware());
 
 // accepts:
@@ -34,7 +80,7 @@ await datajam.sync({ full: true });`,
     code: `import { initDataJam, track } from "datajam/browser";
 
 initDataJam({
-  endpoint: "/datajam/events"
+  endpoint: "/api/datajam/events"
 });
 
 track("signup_started", {
@@ -49,10 +95,22 @@ track("signup_started", {
 </button>`,
   },
   {
+    title: "Portal",
+    body: "After events flow in, use the hosted portal for Command Center, Customers, Insights, Actions, Automations, Journey, Reports, and Data Health.",
+    code: `/portal/command-center
+/portal/customers
+/portal/insights
+/portal/actions
+/portal/reports
+/portal/data-health`,
+  },
+  {
     title: "Dashboard",
-    body: "Start a local dashboard to view Stripe revenue metrics and web analytics from your local SQLite database.",
+    body: "Local mode starts a dashboard on port 3210. Cloud mode opens this hosted portal instead.",
     code: `const dashboard = await datajam.dashboard();
-console.log(dashboard.url); // http://127.0.0.1:3210`,
+console.log(dashboard.url);
+// local:  http://127.0.0.1:3210
+// cloud:  https://your-host/portal`,
   },
 ];
 
@@ -65,10 +123,10 @@ export default function DocsPage() {
             DataJam
           </Link>
           <Link
-            href="/"
+            href="/portal"
             className="rounded-full border border-white/15 px-4 py-2 text-sm font-medium text-white hover:bg-white/10"
           >
-            Back home
+            Get API key
           </Link>
         </div>
       </header>
@@ -82,9 +140,9 @@ export default function DocsPage() {
             Add local-first analytics to your app.
           </h1>
           <p className="mt-6 text-lg leading-8 text-slate-300">
-            DataJam has two entrypoints: a backend SDK for Stripe sync, storage, ingestion,
-            and dashboard serving; and a small browser tracker for page views and product
-            events.
+            DataJam has two entrypoints: a backend SDK for Stripe sync, storage, and ingestion;
+            and a browser tracker for page views, identity, and product events. Use local SQLite
+            or connect to DataJam Cloud for the hosted CX portal.
           </p>
         </div>
       </section>

@@ -25,12 +25,15 @@ export default function Home() {
           <Link href="/docs" className="hover:text-white">
             Docs
           </Link>
+          <Link href="/portal" className="hover:text-white">
+            Portal
+          </Link>
         </nav>
         <Link
-          href="/docs"
+          href="/portal"
           className="rounded-full border border-white/15 px-4 py-2 text-sm font-medium text-white shadow-sm backdrop-blur transition hover:border-white/30 hover:bg-white/10"
         >
-          Read docs
+          Get API key
         </Link>
       </header>
 
@@ -49,10 +52,10 @@ export default function Home() {
           </p>
           <div className="mt-9 flex flex-col gap-3 sm:flex-row">
             <Link
-              href="/docs"
+              href="/portal"
               className="rounded-full bg-white px-6 py-3 text-center text-sm font-semibold text-[#050816] transition hover:bg-slate-200"
             >
-              Start building
+              Get an API key
             </Link>
             <a
               href="https://www.npmjs.com/package/datajam"
